@@ -3,7 +3,8 @@ import { useParams } from 'react-router-dom';
 import { useGroups } from '../hooks/useGroups';
 import { useWallet } from '../context/WalletContext';
 import { calculateSettlements } from '../utils/settlement';
-
+import { signTransaction } from '@stellar/freighter-api';
+import * as StellarSdk from '@stellar/stellar-sdk';
 import { motion } from 'framer-motion';
 import { Calculator, DollarSign, Users, CheckCircle2 } from 'lucide-react';
 
@@ -61,18 +62,56 @@ const GroupDetails: React.FC = () => {
   };
 
   const handlePay = async (memberId: string, amount: number) => {
+    if (!address) {
+      alert("Please connect your wallet first.");
+      return;
+    }
+    
     try {
-      // Dummy logic for payment via Freighter. 
-      // In a real scenario, we'd build a transaction envelope here.
-      alert(`Initiating payment of $${amount.toFixed(2)} to Lead Buyer... (Mocked for now)`);
+      const server = new StellarSdk.Horizon.Server('https://horizon-testnet.stellar.org');
+      
+      // Load the sender's account sequence number
+      const sourceAccount = await server.loadAccount(address);
+      const networkPassphrase = StellarSdk.Networks.TESTNET;
+
+      // Build the transaction
+      const tx = new StellarSdk.TransactionBuilder(sourceAccount, {
+        fee: StellarSdk.BASE_FEE,
+        networkPassphrase,
+      })
+      .addOperation(StellarSdk.Operation.payment({
+        destination: group.leadBuyer,
+        asset: StellarSdk.Asset.native(),
+        amount: amount.toFixed(7)
+      }))
+      .setTimeout(30)
+      .build();
+
+      // Sign the transaction via Freighter
+      const signResponse = await signTransaction(tx.toXDR(), { networkPassphrase });
+      
+      if (signResponse.error) {
+        throw new Error(signResponse.error as string);
+      }
+      
+      if (!signResponse.signedTxXdr) {
+        throw new Error("Freighter did not return a signed transaction XDR.");
+      }
+
+      // Submit the transaction
+      const transactionToSubmit = StellarSdk.TransactionBuilder.fromXDR(signResponse.signedTxXdr, networkPassphrase);
+      await server.submitTransaction(transactionToSubmit);
+
+      alert(`Payment successful!`);
       
       const updated = {
         ...group,
         members: group.members.map(m => m.id === memberId ? { ...m, hasPaid: true } : m)
       };
       updateGroup(updated);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
+      alert(`Payment failed: ${e.message || 'Unknown error'}`);
     }
   };
 

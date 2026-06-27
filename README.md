@@ -61,6 +61,17 @@ src/
    npm run build
    ```
 
+## Smart Contract Deployment (Testnet)
+A basic Soroban smart contract for the application has been written and deployed to the Stellar Testnet:
+- **Contract Address:** `CBOQVATTTT6WVWEJZMM27FJPAXR6VFTIXG7OKADYXFGDIBFVSR7R46KU`
+- **Explorer:** [View on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CBOQVATTTT6WVWEJZMM27FJPAXR6VFTIXG7OKADYXFGDIBFVSR7R46KU)
+- **Deployment Details:** Deployed using the `deployer` identity because the specific user's secret key was not provided.
+
+If you have the secret key for `GASOTDFOLVMZ7SERRCX3NUBQTFRKKQNJX5HAO7MYE5JPNE4GE77SASGH`, you can deploy it yourself by running:
+```bash
+stellar contract deploy --wasm target\wasm32v1-none\release\kunal_contract.wasm --source <YOUR_SECRET_KEY> --network testnet
+```
+
 ## Future Improvements
 - **Escrow/Milestone Payments (Soroban)**: Lock funds in a smart contract and release to the Lead Buyer upon verifiable milestones.
 - **Dynamic Volume Pricing**: Dynamically recalculate unit prices as order volume increases.
